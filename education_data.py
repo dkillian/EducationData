@@ -58,11 +58,15 @@ def import_outcomes(db, path):
                 raise ValueError(f"line {line}: invalid dimensions JSON") from error
             if not isinstance(dimensions, dict):
                 raise ValueError(f"line {line}: dimensions must be a JSON object")
+            try:
+                dimensions = json.dumps(dimensions, sort_keys=True, separators=(",", ":"), allow_nan=False)
+            except ValueError as error:
+                raise ValueError(f"line {line}: dimensions must contain finite numbers") from error
             db.execute(
                 """INSERT INTO outcomes VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                    ON CONFLICT DO UPDATE SET value=excluded.value, source=excluded.source""",
                 (row["dataset"], row["year"], division, school, row["metric"],
-                 row.get("subgroup", ""), json.dumps(dimensions, sort_keys=True, separators=(",", ":")),
+                 row.get("subgroup", ""), dimensions,
                  row["value"], row["source"]),
             )
             count += 1

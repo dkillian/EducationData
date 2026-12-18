@@ -81,6 +81,12 @@ class EducationDataTest(unittest.TestCase):
         self.csv_file("bad.csv", columns, rows)
         self.assertIn("dimensions must be a JSON object", self.run_cli("import-outcomes", path, success=False))
         self.assertEqual(self.run_cli("outcomes"), [])
+        for dimensions in ('{"value":NaN}', '{"value":1e999}'):
+            rows[1]["dimensions"] = dimensions
+            self.csv_file("bad.csv", columns, rows)
+            self.assertIn("dimensions must contain finite numbers",
+                          self.run_cli("import-outcomes", path, success=False))
+            self.assertEqual(self.run_cli("outcomes"), [])
 
     def test_graph_node_lookup_and_provenance(self):
         columns = ["subject", "predicate", "object", "source"]
